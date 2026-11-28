@@ -23,3 +23,4 @@ export function useNetworkStatus(): NetworkStatus {
     isOffline,
   };
 }
+

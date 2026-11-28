@@ -45,3 +45,4 @@ export class AppApiError extends Error {
 export function isAppApiError(error: unknown): error is AppApiError {
   return error instanceof AppApiError;
 }
+

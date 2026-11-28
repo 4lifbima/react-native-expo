@@ -30,3 +30,4 @@ export function formatFileSize(bytes: number | null | undefined): string {
 export function normalizeSingleLineInput(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
+

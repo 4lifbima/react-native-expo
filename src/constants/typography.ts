@@ -72,3 +72,4 @@ export const TYPOGRAPHY = {
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof TYPOGRAPHY;
+

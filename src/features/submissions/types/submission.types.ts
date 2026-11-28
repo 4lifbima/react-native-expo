@@ -77,3 +77,4 @@ export interface SubmissionApiResponseDto {
     file_url?: string;
   }[];
 }
+

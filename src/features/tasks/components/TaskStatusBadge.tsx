@@ -43,3 +43,4 @@ export function TaskStatusBadge({ status }: TaskStatusBadgeProps) {
   const meta = STATUS_META[status];
   return <Badge label={meta.label} tone={meta.tone} icon={meta.icon} />;
 }
+

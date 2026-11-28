@@ -27,3 +27,4 @@ export function useResponsiveLayout(): ResponsiveLayoutMetrics {
     maxContentWidth: isTablet ? LAYOUT.maxContentWidth : undefined,
   };
 }
+

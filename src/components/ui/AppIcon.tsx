@@ -18,3 +18,4 @@ export function AppIcon({
   const IconComponent = ICONS[name];
   return <IconComponent size={size} color={color} strokeWidth={strokeWidth} />;
 }
+

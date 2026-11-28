@@ -50,3 +50,4 @@ export interface TaskApiDto {
     class_or_group_placeholder?: string;
   };
 }
+

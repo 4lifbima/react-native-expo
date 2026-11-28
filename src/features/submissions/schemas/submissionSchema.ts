@@ -182,3 +182,4 @@ export function hasNonEmptySubmissionInput(
     attachments.length > 0
   );
 }
+

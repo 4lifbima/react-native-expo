@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import {
   DEFAULT_SUBMISSION_VALUES,
@@ -68,6 +68,7 @@ function getStorageKey(taskId: string): string {
 
 export function SubmissionDraftProvider({ children }: { children: React.ReactNode }) {
   const [draftsByTask, setDraftsByTask] = useState<Record<string, SubmissionDraft>>({});
+  const draftsRef = useRef<Record<string, SubmissionDraft>>({});
   const [persistedTaskIds, setPersistedTaskIds] = useState<Record<string, boolean>>({});
   const [lastReceipt, setLastReceipt] = useState<SubmissionReceipt | null>(null);
   const [submittedReceiptsByTask, setSubmittedReceiptsByTask] = useState<
@@ -151,33 +152,30 @@ export function SubmissionDraftProvider({ children }: { children: React.ReactNod
       persistText?: boolean;
     }): SubmissionDraft => {
       const { taskId, values, attachments, persistText = true } = params;
-      let resolvedDraft: SubmissionDraft | null = null;
+      const existing = draftsRef.current[taskId];
+      const previousFingerprint = existing
+        ? computeDraftFingerprint(existing.values, existing.attachments)
+        : null;
+      const nextFingerprint = computeDraftFingerprint(values, attachments);
 
-      setDraftsByTask((prev) => {
-        const existing = prev[taskId];
-        const previousFingerprint = existing
-          ? computeDraftFingerprint(existing.values, existing.attachments)
-          : null;
-        const nextFingerprint = computeDraftFingerprint(values, attachments);
+      const idempotencyKey =
+        existing && previousFingerprint === nextFingerprint
+          ? existing.idempotencyKey
+          : generateIdempotencyKey(taskId);
 
-        const idempotencyKey =
-          existing && previousFingerprint === nextFingerprint
-            ? existing.idempotencyKey
-            : generateIdempotencyKey(taskId);
+      const nextDraft: SubmissionDraft = {
+        taskId,
+        values,
+        attachments,
+        idempotencyKey,
+        updatedAt: new Date().toISOString(),
+      };
 
-        resolvedDraft = {
-          taskId,
-          values,
-          attachments,
-          idempotencyKey,
-          updatedAt: new Date().toISOString(),
-        };
-
-        return {
-          ...prev,
-          [taskId]: resolvedDraft,
-        };
-      });
+      draftsRef.current = {
+        ...draftsRef.current,
+        [taskId]: nextDraft,
+      };
+      setDraftsByTask(draftsRef.current);
 
       // Persist text-only metadata draft (never binary files) when user entered text.
       if (persistText) {
@@ -197,7 +195,7 @@ export function SubmissionDraftProvider({ children }: { children: React.ReactNod
             classOrGroup: values.classOrGroup,
             title: values.title,
             notes: values.notes,
-            updatedAt: new Date().toISOString(),
+            updatedAt: nextDraft.updatedAt,
           };
           AsyncStorage.setItem(getStorageKey(taskId), JSON.stringify(textDraft))
             .then(() => {
@@ -219,28 +217,18 @@ export function SubmissionDraftProvider({ children }: { children: React.ReactNod
         }
       }
 
-      return (
-        resolvedDraft ?? {
-          taskId,
-          values,
-          attachments,
-          idempotencyKey: generateIdempotencyKey(taskId),
-          updatedAt: new Date().toISOString(),
-        }
-      );
+      return nextDraft;
     },
     []
   );
 
   const clearDraft = useCallback(async (taskId: string) => {
-    setDraftsByTask((prev) => {
-      if (!(taskId in prev)) {
-        return prev;
-      }
-      const next = { ...prev };
+    if (taskId in draftsRef.current) {
+      const next = { ...draftsRef.current };
       delete next[taskId];
-      return next;
-    });
+      draftsRef.current = next;
+      setDraftsByTask(next);
+    }
 
     setPersistedTaskIds((prev) => {
       if (!(taskId in prev)) {
